@@ -3,14 +3,18 @@ import time
 from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import urlopen
+from urllib.error import HTTPError
 
 ZAP = "http://zap:8080"
 TARGET = "http://jenkins:5000/hello?name=TEST"
 
 def api(path, **params):
     url = ZAP + path + "?" + urlencode(params)
-    with urlopen(url, timeout=60) as response:
-        return json.load(response)
+    try:
+        with urlopen(url, timeout=60) as response:
+            return json.load(response)
+    except HTTPError as exc:
+        raise RuntimeError('ZAP respondió: ' + exc.read().decode(errors='replace')) from exc
 
 api("/JSON/core/action/accessUrl/", url=TARGET, followRedirects="true")
 scan_id = api("/JSON/ascan/action/scan/", url=TARGET, recurse="false")["scan"]
